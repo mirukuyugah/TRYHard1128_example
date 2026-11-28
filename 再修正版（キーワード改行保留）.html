@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b13">
+  <title>多賀城よごと｜ストーリー</title>
+  <style>
+    :root {
+      --text: #fff;
+      --gold: #f4d58a;
+      --panel: rgba(9, 13, 24, .76);
+      --panel-border: rgba(255, 255, 255, .2);
+    }
+
+    * { box-sizing: border-box; }
+    html { min-height: 100%; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      color: var(--text);
+      background: #080b13;
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+
+    /* ページ全体を黒からゆっくり明るく見せるフェードイン */
+    #introFade {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #05070c;
+      pointer-events: none;
+      animation: revealSite 4.2s cubic-bezier(.22, .61, .36, 1) forwards;
+    }
+
+    @keyframes revealSite {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    /* background.jpg をHTMLと同じフォルダに置いてください */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-image: url("./background.jpg");
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      transform: scale(1.02);
+    }
+
+    /* 背景画像の上に暗いフィルターを重ねて文字を読みやすくする */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(180deg, rgba(3, 7, 17, .48) 0%, rgba(3, 7, 17, .62) 48%, rgba(3, 7, 17, .82) 100%),
+        radial-gradient(circle at 50% 30%, rgba(31, 49, 79, .08), transparent 60%);
+      pointer-events: none;
+    }
+
+    #stage {
+      width: min(100%, 820px);
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: max(28px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 14px;
+    }
+
+    #tapGuide {
+      align-self: center;
+      margin: 0 0 2px;
+      padding: 8px 16px;
+      color: rgba(255, 255, 255, .92);
+      font-size: .83rem;
+      letter-spacing: .12em;
+      line-height: 1.5;
+      border: 1px solid rgba(255, 255, 255, .34);
+      border-radius: 999px;
+      background: rgba(7, 12, 23, .42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
+      animation: guidePulse 2.4s ease-in-out infinite;
+    }
+
+    #chat {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      width: 100%;
+    }
+
+    /* 画像と吹き出しを横並びにする行 */
+    .chat-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .42s ease, transform .42s ease;
+    }
+
+    .chat-row.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chat-row--a { justify-content: flex-start; }
+    .chat-row--b { justify-content: flex-end; }
+
+    /* 話者画像 */
+    .avatar {
+      position: relative;
+      flex: 0 0 68px;
+      width: 68px;
+      height: 68px;
+      margin-bottom: 4px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, .78);
+      border-radius: 50%;
+      background: linear-gradient(145deg, #6c7890, #242d42);
+      box-shadow: 0 5px 18px rgba(0, 0, 0, .35);
+    }
+
+    .avatar img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* 画像ファイルが未設定・見つからない場合はA/Bを表示 */
+    .avatar-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-family: Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+
+    .avatar.is-fallback .avatar-fallback { display: flex; }
+    .avatar.is-fallback img { display: none; }
+
+    /* 会話ボックス */
+    .speech {
+      flex: 0 1 620px;
+      width: auto;
+      max-width: calc(100% - 80px);
+      margin: 0;
+      padding: 18px 21px 20px;
+      color: var(--text);
+      text-align: left;
+      line-height: 1.9;
+      font-size: clamp(.96rem, 2.5vw, 1.06rem);
+      letter-spacing: .025em;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, .2);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      overflow-wrap: anywhere;
+      white-space: pre-line; /* 文字列内の改行を画面にも反映 */
+    }
+
+    .speaker {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--gold);
+      font-size: .77rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+    }
+
+    /* 話者のいないト書き・ナレーション */
+    .narration-row {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .48s ease, transform .48s ease;
+    }
+
+    .narration-row.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .narration {
+      width: min(88%, 650px);
+      margin: 4px auto;
+      padding: 17px 22px;
+      color: rgba(255, 246, 225, .96);
+      text-align: center;
+      line-height: 1.95;
+      font-size: clamp(.9rem, 2.3vw, 1rem);
+      letter-spacing: .07em;
+      background: rgba(24, 25, 33, .58);
+      border: 1px solid rgba(244, 213, 138, .34);
+      border-radius: 12px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, .16);
+      backdrop-filter: blur(9px);
+      -webkit-backdrop-filter: blur(9px);
+      white-space: pre-line; /* ト書き内の改行 */
+    }
+
+    .narration-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--gold);
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .2em;
+    }
+
+    .keyword {
+      width: fit-content;
+      max-width: 92%;
+      margin: 14px auto 0;
+      padding: 24px 34px;
+      color: #fff4d4;
+      font-size: clamp(1.25rem, 4vw, 1.7rem);
+      font-weight: 700;
+      letter-spacing: .16em;
+      border: 1px solid rgba(244, 213, 138, .65);
+      border-radius: 14px;
+      background: rgba(19, 18, 24, .78);
+      box-shadow: 0 0 36px rgba(244, 213, 138, .12);
+      white-space: pre-line; /* キーワード内の改行 */
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .55s ease, transform .55s ease;
+    }
+
+    .keyword.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes guidePulse {
+      0%, 100% { opacity: .76; }
+      50% { opacity: 1; }
+    }
+
+    @media (max-width: 520px) {
+      #stage {
+        padding-left: 12px;
+        padding-right: 12px;
+        gap: 12px;
+      }
+
+      #chat { gap: 12px; }
+      .chat-row { gap: 8px; }
+      .avatar {
+        flex-basis: 50px;
+        width: 50px;
+        height: 50px;
+        margin-bottom: 3px;
+      }
+      .speech {
+        flex-basis: auto;
+        max-width: calc(100% - 58px);
+        padding: 13px 14px 15px;
+        font-size: .92rem;
+        line-height: 1.8;
+      }
+      #tapGuide { font-size: .78rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="introFade" aria-hidden="true"></div>
+
+  <main id="stage" aria-label="多賀城よごとのストーリー。画面をタップすると会話が進みます。">
+    <p id="tapGuide">画面をタップで進みます</p>
+    <section id="chat" aria-live="polite" aria-relevant="additions" aria-label="会話"></section>
+  </main>
+
+  <script>
+    /* 話者ごとの名前・画像ファイル・画像がない場合の表示 */
+    const speakers = {
+      A: {
+        name: "案内役",
+        image: "./speaker-a.jpg",
+        initial: "A"
+      },
+      B: {
+        name: "聞き手",
+        image: "./speaker-b.jpg",
+        initial: "B"
+      }
+    };
+
+    const script = [
+      {
+        type: "narration",
+        text: `ある日、友人と一緒にお店に出かけたAさん。友人は車いすを利用しています。
+お店に着くと、入口には小さな段差がありました。友人は少し困った様子です。`
+      },
+      { speaker: "A", text: "「手伝おうか？」" },
+      { speaker: "B", text: "「ありがとう。でも、まずは自分でどうできるか考えてみたいな」" },
+      { type: "narration", text: "Aさんは、これまで気づかなかった街の小さな段差や不便さについて考えるようになりました。" },
+      { speaker: "A", text: "テキスト（置き換える）" },
+      { speaker: "B", text: "テキスト（置き換える）" },
+      { speaker: "A", text: "テキスト（置き換える）" },
+      { speaker: "B", text: "テキスト（置き換える）" },
+      { speaker: "A", text: "テキスト（置き換える）" },
+      { speaker: "B", text: "テキスト（置き換える）" },
+      { speaker: "A", text: "テキスト（置き換える）" },
+      { speaker: "B", text: "テキスト（置き換える）" },
+      { speaker: "A", text: "テキスト（置き換える）" },
+      { speaker: "B", text: "テキスト（置き換える）" }
+    ];
+
+    const chat = document.getElementById("chat");
+    let index = 0;
+    let finished = false;
+
+    function createAvatar(speakerKey) {
+      const info = speakers[speakerKey];
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+
+      const image = document.createElement("img");
+      image.src = info.image;
+      image.alt = `${info.name}の画像`;
+      image.draggable = false;
+
+      image.addEventListener("error", () => {
+        avatar.classList.add("is-fallback");
+      }, { once: true });
+
+      const fallback = document.createElement("span");
+      fallback.className = "avatar-fallback";
+      fallback.textContent = info.initial;
+      fallback.setAttribute("aria-hidden", "true");
+
+      avatar.append(image, fallback);
+      return avatar;
+    }
+
+    function showNext() {
+      if (finished) return;
+
+      if (index < script.length) {
+        const line = script[index++];
+
+        /* ト書きは話者画像を出さず、中央のナレーション枠で表示 */
+        if (line.type === "narration") {
+          const row = document.createElement("div");
+          row.className = "narration-row";
+
+          const card = document.createElement("article");
+          card.className = "narration";
+
+          const label = document.createElement("span");
+          label.className = "narration-label";
+          label.textContent = "情景描写";
+
+          const message = document.createElement("span");
+          message.textContent = line.text;
+
+          card.append(label, message);
+          row.appendChild(card);
+          chat.appendChild(row);
+          requestAnimationFrame(() => row.classList.add("show"));
+          row.scrollIntoView({ behavior: "smooth", block: "end" });
+          return;
+        }
+
+        const info = speakers[line.speaker];
+        if (!info) {
+          console.warn("話者が設定されていない会話データです:", line);
+          return;
+        }
+
+        const row = document.createElement("div");
+        row.className = `chat-row chat-row--${line.speaker.toLowerCase()}`;
+
+        const avatar = createAvatar(line.speaker);
+
+        const card = document.createElement("article");
+        card.className = "speech";
+
+        const speaker = document.createElement("span");
+        speaker.className = "speaker";
+        speaker.textContent = info.name;
+
+        const message = document.createElement("span");
+        message.textContent = line.text;
+
+        card.append(speaker, message);
+
+        /* Aは画像を左、Bは画像を右に配置 */
+        if (line.speaker === "A") {
+          row.append(avatar, card);
+        } else {
+          row.append(card, avatar);
+        }
+
+        chat.appendChild(row);
+        requestAnimationFrame(() => row.classList.add("show"));
+        row.scrollIntoView({ behavior: "smooth", block: "end" });
+        return;
+      }
+
+      const keyword = document.createElement("div");
+      keyword.className = "keyword";
+      keyword.textContent = "（QRコードラリーを完成させるキーワード・質問）";
+      keyword.setAttribute("aria-label", "キーワード：（QRコードラリーを完成させるキーワード・質問）");
+      chat.appendChild(keyword);
+      requestAnimationFrame(() => keyword.classList.add("show"));
+      keyword.scrollIntoView({ behavior: "smooth", block: "end" });
+      finished = true;
+    }
+
+    /* 最初の会話を表示。以降は画面タップまたはEnter/Spaceで進行 */
+    showNext();
+
+    document.addEventListener("click", showNext);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        showNext();
+      }
+    });
+  </script>
+</body>
+</html>
